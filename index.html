@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2028: Quantum Singularity</title>
+    <style>
+        :root {
+            --accent: #00f2ff;
+            --bg: #050505;
+        }
+
+        body {
+            background: var(--bg);
+            color: white;
+            font-family: 'Orbitron', sans-serif; /* Якщо є інтернет, підтягнеться футуристичний шрифт */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* Ефект космічного пилу на фоні */
+        #stars {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #1b2735 0%, #090a0f 100%);
+            z-index: -1;
+        }
+
+        .header {
+            width: 360px;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px var(--accent);
+        }
+
+        #game-container {
+            position: relative;
+            width: 380px;
+            height: 380px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid var(--accent);
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.2);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            height: 100%;
+        }
+
+        .cell {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Унікальні стилі для Квантової плитки */
+        .tile-quantum {
+            background: linear-gradient(45deg, #ff00ff, #00f2ff);
+            animation: rotate 2s infinite linear;
+            color: white;
+        }
+
+        @keyframes rotate {
+            0% { filter: hue-rotate(0deg); transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { filter: hue-rotate(360deg); transform: scale(1); }
+        }
+
+        /* Стилі чисел з неоновим ефектом */
+        .tile-2 { color: #fff; box-shadow: inset 0 0 10px rgba(255,255,255,0.2); }
+        .tile-4 { color: #00f2ff; text-shadow: 0 0 10px #00f2ff; }
+        .tile-128 { background: rgba(0, 242, 255, 0.2); border: 1px solid #00f2ff; }
+        .tile-2048 { background: #fff; color: #000; box-shadow: 0 0 50px #fff; }
+
+        #score-val { font-size: 32px; color: var(--accent); }
+
+        .quantum-msg {
+            position: absolute;
+            bottom: 20px;
+            font-size: 12px;
+            color: #ff00ff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    </style>
+</head>
+<body>
+
+    <div id="stars"></div>
+
+    <div class="header">
+        <div>
+            <h1 style="margin:0; font-size: 24px;">QUANTUM</h1>
+            <div style="font-size: 40px; font-weight: 900;">2028</div>
+        </div>
+        <div style="text-align: right;">
+            <div style="opacity: 0.6;">ENERGY</div>
+            <div id="score-val">0</div>
+        </div>
+    </div>
+
+    <div id="game-container">
+        <div id="grid" class="grid"></div>
+    </div>
+
+    <div class="quantum-msg" id="msg">Система стабільна</div>
+
+    <script>
+        const grid = document.getElementById('grid');
+        const scoreEl = document.getElementById('score-val');
+        const msgEl = document.getElementById('msg');
+        let squares = [];
+        let score = 0;
+
+        // --- КВАНТОВИЙ АУДІО-ДВИГУН ---
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        function playQuantumSound(type) {
+            if (ctx.state === 'suspended') ctx.resume();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            
+            if (type === 'move') {
+                osc.frequency.setValueAtTime(150, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(40, ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.05, ctx.currentTime);
+            } else if (type === 'merge') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(440, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.03, ctx.currentTime);
+            }
+            osc.start(); osc.stop(ctx.currentTime + 0.2);
+        }
+
+        function createBoard() {
+            for (let i = 0; i < 16; i++) {
+                let cell = document.createElement('div');
+                cell.classList.add('cell');
+                grid.appendChild(cell);
+                squares.push(cell);
+            }
+            addTile(); addTile();
+        }
+
+        function addTile() {
+            let empty = squares.filter(s => s.innerHTML === '');
+            if (empty.length) {
+                let s = empty[Math.floor(Math.random() * empty.length)];
+                // 15% шанс на Квантову плитку
+                if (Math.random() > 0.85) {
+                    s.innerHTML = '?';
+                    s.classList.add('tile-quantum');
+                    msgEl.innerText = "Виявлено квантову аномалію!";
+                } else {
+                    s.innerHTML = Math.random() > 0.1 ? 2 : 4;
+                }
+                updateStyles();
+            }
+        }
+
+        function updateStyles() {
+            squares.forEach(s => {
+                let v = s.innerHTML;
+                s.className = 'cell';
+                if (v === '?') s.classList.add('tile-quantum');
+                else if (v) s.classList.add('tile-' + v);
+            });
+        }
+
+        function handleQuantum(val1, val2) {
+            // Якщо одна з плиток квантова, вона стає випадковим числом
+            let v1 = val1 === '?' ? Math.pow(2, Math.floor(Math.random() * 5) + 1) : parseInt(val1);
+            let v2 = val2 === '?' ? Math.pow(2, Math.floor(Math.random() * 5) + 1) : parseInt(val2);
+            return [v1, v2];
+        }
+
+        function move(dir) {
+            let old = squares.map(s => s.innerHTML);
+            for (let i = 0; i < 4; i++) {
+                let line = [];
+                for (let j = 0; j < 4; j++) {
+                    line.push(dir === 'up' || dir === 'down' ? squares[j * 4 + i] : squares[i * 4 + j]);
+                }
+                if (dir === 'right' || dir === 'down') line.reverse();
+
+                // Логіка зсуву та об'єднання
+                let vals = line.map(s => s.innerHTML).filter(x => x);
+                for (let j = 0; j < vals.length - 1; j++) {
+                    let [a, b] = handleQuantum(vals[j], vals[j+1]);
+                    if (a === b) {
+                        vals[j] = a * 2;
+                        vals[j+1] = '';
+                        score += vals[j];
+                        playQuantumSound('merge');
+                        msgEl.innerText = "Енергію стабілізовано";
+                    }
+                }
+                vals = vals.filter(x => x);
+                while(vals.length < 4) vals.push('');
+                if (dir === 'right' || dir === 'down') vals.reverse();
+                line.forEach((s, idx) => s.innerHTML = vals[idx]);
+            }
+
+            if (old.join() !== squares.map(s => s.innerHTML).join()) {
+                playQuantumSound('move');
+                addTile();
+                scoreEl.innerText = score;
+            }
+        }
+
+        window.onkeydown = (e) => {
+            if (e.key.includes('Arrow')) move(e.key.replace('Arrow', '').toLowerCase());
+        };
+
+        createBoard();
+    </script>
+</body>
+</html>
